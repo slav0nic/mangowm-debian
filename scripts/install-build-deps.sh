@@ -1,11 +1,11 @@
 #!/bin/bash
-# Install build dependencies inside a Debian container.
-# Only forky (testing) and sid (unstable) are supported: they provide
-# wlroots 0.20 and scenefx 0.5.
+# Install build dependencies inside a Debian container for a project
+# (mango or mangobar).  Only forky (testing) and sid (unstable) are supported.
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 DIST="${DEBIAN_DIST:-$(. /etc/os-release && echo "${VERSION_CODENAME:-}")}"
+PROJECT="${1:-${PROJECT:-mango}}"
 
 case "$DIST" in
   forky|sid)
@@ -16,7 +16,16 @@ case "$DIST" in
     ;;
 esac
 
-CONTROL_FILE="${CONTROL_FILE:-/usr/local/lib/mangowm-build/debian/control}"
+case "$PROJECT" in
+  mango|mangobar)
+    ;;
+  *)
+    echo "error: unsupported project '${PROJECT}' (supported: mango, mangobar)" >&2
+    exit 1
+    ;;
+esac
+
+CONTROL_FILE="${CONTROL_FILE:-/usr/local/lib/mangowm-build/${PROJECT}/debian/control}"
 if [ ! -f "$CONTROL_FILE" ]; then
   echo "error: build-dependency control file not found: $CONTROL_FILE" >&2
   exit 1

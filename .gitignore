@@ -10,12 +10,15 @@ obj-*/
 *.debian.tar.*
 *.orig.tar.*
 mango_*.orig.tar.*
+mangobar_*.orig.tar.*
+release-body.md
 
 # Debhelper / dpkg-buildpackage artifacts
-debian/.debhelper/
-debian/debhelper-build-stamp
-debian/files
-debian/mangowm/
-debian/tmp/
-debian/*.log
-debian/*.substvars
+**/debian/.debhelper/
+**/debian/debhelper-build-stamp
+**/debian/files
+**/debian/mangowm/
+**/debian/mangobar/
+**/debian/tmp/
+**/debian/*.log
+**/debian/*.substvars

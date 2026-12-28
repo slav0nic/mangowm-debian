@@ -3,8 +3,15 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      mango_version:
-        description: "Upstream MangoWM tag/version to package (e.g. 0.19.22)"
+      project:
+        description: "Project to package"
+        type: choice
+        options:
+          - mango
+          - mangobar
+        default: mango
+      version:
+        description: "Upstream tag/version to package (e.g. 0.19.22 or 0.2.3)"
         type: string
         required: true
       build_version:
@@ -23,12 +30,15 @@ on:
   push:
     tags:
       - "v*"
+      - "mangobar-v*"
+
+run-name: Release ${{ inputs.project || github.ref_name }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-${{ inputs.project || (startsWith(github.ref_name, 'mangobar-v') && 'mangobar' || 'mango') }}
   cancel-in-progress: false
 
 jobs:
@@ -36,9 +46,14 @@ jobs:
     name: Resolve version and check upstream tag
     runs-on: ubuntu-latest
     outputs:
-      mango_version: ${{ steps.vars.outputs.mango_version }}
+      project: ${{ steps.vars.outputs.project }}
+      package: ${{ steps.vars.outputs.package }}
+      display_name: ${{ steps.vars.outputs.display_name }}
+      version: ${{ steps.vars.outputs.version }}
       build_version: ${{ steps.vars.outputs.build_version }}
       release_tag: ${{ steps.vars.outputs.release_tag }}
+      release_name: ${{ steps.vars.outputs.release_name }}
+      architectures: ${{ steps.vars.outputs.architectures }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - name: Resolve versions and check upstream tag
@@ -46,49 +61,91 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
-          INPUT_VERSION: ${{ inputs.mango_version }}
+          INPUT_PROJECT: ${{ inputs.project }}
+          INPUT_VERSION: ${{ inputs.version }}
           INPUT_BUILD: ${{ inputs.build_version }}
           INPUT_ARCHS: ${{ inputs.architectures }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            project="$INPUT_PROJECT"
             version="${INPUT_VERSION#v}"
             build="$INPUT_BUILD"
             archs="$INPUT_ARCHS"
-            tag="v${version}-${build}"
           else
             tag="$REF_NAME"
-            if [[ "$tag" =~ ^v(.+)-([0-9]+)$ ]]; then
+            if [[ "$tag" == mangobar-v* ]]; then
+              project="mangobar"
+              rest="${tag#mangobar-v}"
+            elif [[ "$tag" == v* ]]; then
+              project="mango"
+              rest="${tag#v}"
+            else
+              echo "::error::tag $tag does not start with v or mangobar-v"
+              exit 1
+            fi
+            if [[ "$rest" =~ ^(.+)-([0-9]+)$ ]]; then
               version="${BASH_REMATCH[1]}"
               build="${BASH_REMATCH[2]}"
-            elif [[ "$tag" =~ ^v(.+)$ ]]; then
-              version="${BASH_REMATCH[1]}"
-              build="1"
             else
-              echo "::error::tag $tag does not match v<version> or v<version>-<build>"
-              exit 1
+              version="$rest"
+              build="1"
             fi
             archs="amd64,arm64"
           fi
+
           version="${version#v}"
+          case "$project" in
+            mango)
+              upstream_repo="mangowm/mango"
+              package="mangowm"
+              display_name="MangoWM"
+              if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                tag="v${version}-${build}"
+              fi
+              ;;
+            mangobar)
+              upstream_repo="mangowm/mangobar"
+              package="mangobar"
+              display_name="mangobar"
+              if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+                tag="mangobar-v${version}-${build}"
+              fi
+              ;;
+            *)
+              echo "::error::unsupported project: $project"
+              exit 1
+              ;;
+          esac
+
           [[ "$version" =~ ^[0-9][0-9A-Za-z.+~-]*$ ]] || { echo "::error::bad upstream version: $version"; exit 1; }
           [[ "$build" =~ ^[0-9]+$ ]] || { echo "::error::bad build version: $build"; exit 1; }
-          echo "mango_version=$version" >> "$GITHUB_OUTPUT"
-          echo "build_version=$build" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "architectures=$archs" >> "$GITHUB_OUTPUT"
-          if ! git ls-remote --exit-code --tags https://github.com/mangowm/mango "refs/tags/${version}" >/dev/null 2>&1; then
-            echo "::error::upstream mangowm/mango has no tag ${version}"
+
+          if ! git ls-remote --exit-code --tags "https://github.com/${upstream_repo}" "refs/tags/${version}" >/dev/null 2>&1; then
+            echo "::error::upstream ${upstream_repo} has no tag ${version}"
             exit 1
           fi
+
+          echo "project=$project" >> "$GITHUB_OUTPUT"
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "display_name=$display_name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build_version=$build" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release_name=${display_name} ${version}-${build}" >> "$GITHUB_OUTPUT"
+          echo "architectures=$archs" >> "$GITHUB_OUTPUT"
 
       - name: Build matrix
         id: matrix
         env:
+          PROJECT: ${{ steps.vars.outputs.project }}
+          PACKAGE: ${{ steps.vars.outputs.package }}
           ARCHS: ${{ steps.vars.outputs.architectures }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
+          project = os.environ["PROJECT"]
+          package = os.environ["PACKAGE"]
           archs = [a.strip() for a in os.environ["ARCHS"].split(",") if a.strip()]
           runners = {"amd64": "ubuntu-latest", "arm64": "ubuntu-24.04-arm"}
           include = []
@@ -96,12 +153,18 @@ jobs:
               for arch in archs:
                   if arch not in runners:
                       raise SystemExit(f"unsupported architecture: {arch}")
-                  include.append({"dist": dist, "arch": arch, "runner": runners[arch]})
+                  include.append({
+                      "project": project,
+                      "package": package,
+                      "dist": dist,
+                      "arch": arch,
+                      "runner": runners[arch],
+                  })
           print("matrix=" + json.dumps({"include": include}))
           PY
 
   build:
-    name: Build ${{ matrix.dist }} (${{ matrix.arch }})
+    name: Build ${{ matrix.package }} ${{ matrix.dist }} (${{ matrix.arch }})
     needs: prepare
     strategy:
       fail-fast: false
@@ -114,14 +177,15 @@ jobs:
       - name: Build .deb in Debian ${{ matrix.dist }} container
         run: |
           ./build.sh \
-            "${{ needs.prepare.outputs.mango_version }}" \
+            "${{ matrix.project }}" \
+            "${{ needs.prepare.outputs.version }}" \
             "${{ needs.prepare.outputs.build_version }}" \
             "${{ matrix.dist }}"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mangowm-${{ matrix.dist }}-${{ matrix.arch }}
+          name: ${{ matrix.package }}-${{ matrix.dist }}-${{ matrix.arch }}
           path: dist/${{ matrix.dist }}/*.deb
           if-no-files-found: error
 
@@ -132,10 +196,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Download all package artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: mangowm-*
+          pattern: ${{ needs.prepare.outputs.package }}-*
           path: release-assets
           merge-multiple: true
 
@@ -146,14 +213,33 @@ jobs:
             dest="${f//\~/.}"
             [ "$f" = "$dest" ] || mv -- "$f" "$dest"
           done
-          sha256sum *.deb > SHA256SUMS
+          LC_ALL=C sha256sum *.deb > SHA256SUMS
+
+      - name: Generate release body from downloaded assets
+        env:
+          PROJECT: ${{ needs.prepare.outputs.project }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BUILD_VERSION: ${{ needs.prepare.outputs.build_version }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.release_tag }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          python3 scripts/generate-release-body.py \
+            --assets release-assets \
+            --project "$PROJECT" \
+            --version "$VERSION" \
+            --build "$BUILD_VERSION" \
+            --tag "$RELEASE_TAG" \
+            --repo "$REPOSITORY" \
+            --server-url "$SERVER_URL" > release-body.md
 
       - name: Publish release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ needs.prepare.outputs.release_tag }}
-          name: MangoWM ${{ needs.prepare.outputs.mango_version }}-${{ needs.prepare.outputs.build_version }}
-          generate_release_notes: true
+          name: ${{ needs.prepare.outputs.release_name }}
+          body_path: release-body.md
+          append_body: false
           files: |
             release-assets/*.deb
             release-assets/SHA256SUMS

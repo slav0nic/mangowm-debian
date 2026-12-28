@@ -1,4 +1,4 @@
-name: Check for new MangoWM release
+name: Check for new upstream releases
 
 on:
   schedule:
@@ -16,42 +16,56 @@ permissions:
 
 jobs:
   check:
-    name: Compare upstream tags with latest release
+    name: Compare upstream tags with latest releases
     runs-on: ubuntu-latest
     steps:
       - name: Detect and dispatch
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          UPSTREAM_REPO: mangowm/mango
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           export LC_ALL=C
 
-          up_ver=$(gh api "repos/${UPSTREAM_REPO}/tags?per_page=100" --paginate -q '.[].name' \
-            | grep -E '^[0-9]+(\.[0-9]+)*$' \
-            | sort -uV \
-            | tail -n1 || true)
-          if [ -z "$up_ver" ]; then
-            echo "::error::Could not read any stable tag from ${UPSTREAM_REPO}"
-            exit 1
-          fi
-          echo "Upstream: ${up_ver}"
+          pending=()
+          for spec in "mango:mangowm/mango:v" "mangobar:mangowm/mangobar:mangobar-v"; do
+            IFS=: read -r project upstream_repo tag_prefix <<< "$spec"
+            echo "=== ${project} (${upstream_repo}) ==="
 
-          # Compare against the highest version across all published releases,
-          # not just releases/latest (which is ordered by creation date).
-          ours_ver=$(gh api "repos/${GH_REPO}/releases?per_page=100" --paginate \
-            -q '.[] | select(.draft|not) | select(.prerelease|not) | .tag_name' \
-            | sed 's/^v//; s/-[^-]*$//' \
-            | sort -uV \
-            | tail -n1)
-          echo "Published: ${ours_ver:-<none>}"
+            up_ver=$(gh api "repos/${upstream_repo}/tags?per_page=100" --paginate -q '.[].name' \
+              | grep -E '^[0-9]+(\.[0-9]+)*$' \
+              | sort -uV \
+              | tail -n1 || true)
+            if [ -z "$up_ver" ]; then
+              echo "::error::Could not read any stable tag from ${upstream_repo}"
+              exit 1
+            fi
+            echo "Upstream: ${up_ver}"
 
-          # Only move forward.
-          newest=$(printf '%s\n%s\n' "$up_ver" "$ours_ver" | sort -V | tail -n1)
-          if [ "$newest" = "$ours_ver" ]; then
-            echo "Up to date (${ours_ver} >= ${up_ver})."
+            # Compare against the highest version across all published releases
+            # for this project, not just releases/latest (which is ordered by
+            # creation date).
+            releases=$(gh api "repos/${GH_REPO}/releases?per_page=100" --paginate \
+              -q '.[] | select(.draft|not) | select(.prerelease|not) | .tag_name')
+            ours_ver=$(printf '%s\n' "$releases" \
+              | grep -E "^${tag_prefix}[0-9]" \
+              | sed "s/^${tag_prefix}//; s/-[0-9]*$//" \
+              | sort -uV \
+              | tail -n1 || true)
+            echo "Published: ${ours_ver:-<none>}"
+
+            # Only move forward.
+            newest=$(printf '%s\n%s\n' "$up_ver" "$ours_ver" | sort -V | tail -n1)
+            if [ "$newest" = "$ours_ver" ]; then
+              echo "Up to date (${ours_ver} >= ${up_ver})."
+              continue
+            fi
+            pending+=("${project}:${up_ver}")
+          done
+
+          if [ "${#pending[@]}" -eq 0 ]; then
+            echo "All projects are up to date."
             exit 0
           fi
 
@@ -74,8 +88,12 @@ jobs:
             fi
           fi
 
-          echo "Dispatching release build for ${up_ver}."
-          gh workflow run release.yml \
-            -f mango_version="${up_ver}" \
-            -f build_version=1 \
-            -f architectures=amd64,arm64
+          for item in "${pending[@]}"; do
+            IFS=: read -r project up_ver <<< "$item"
+            echo "Dispatching release build for ${project} ${up_ver}."
+            gh workflow run release.yml \
+              -f project="${project}" \
+              -f version="${up_ver}" \
+              -f build_version=1 \
+              -f architectures=amd64,arm64
+          done

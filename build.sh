@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Build MangoWM .deb packages for one or more Debian releases using Docker
+# Build Debian .deb packages for one of the MangoWM projects using Docker
 # (or Podman).  Results are copied to ./dist/<dist>/.
 #
-# Usage: ./build.sh mango_version [build_version] [dist ...]
-# Example: ./build.sh 0.19.22 1 forky sid
+# Usage: ./build.sh PROJECT VERSION [BUILD_VERSION] [DIST ...]
+# Projects: mango (binary package mangowm), mangobar
+# Example: ./build.sh mango 0.19.22 1 forky sid
+#          ./build.sh mangobar 0.2.3 1 forky
 #
 # Environment:
 #   DOCKER  container engine command (default: docker; may include options,
@@ -11,14 +13,28 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MANGO_VERSION="${1:?usage: ./build.sh mango_version [build_version] [dist ...]}"
-BUILD_VERSION="${2:-1}"
-if [ "$#" -gt 2 ]; then
-  shift 2
+PROJECT="${1:?usage: ./build.sh PROJECT VERSION [BUILD_VERSION] [DIST ...]}"
+VERSION="${2:?usage: ./build.sh PROJECT VERSION [BUILD_VERSION] [DIST ...]}"
+BUILD_VERSION="${3:-1}"
+if [ "$#" -gt 3 ]; then
+  shift 3
   DISTS=("$@")
 else
   DISTS=(forky sid)
 fi
+
+case "$PROJECT" in
+  mango)
+    PACKAGE=mangowm
+    ;;
+  mangobar)
+    PACKAGE=mangobar
+    ;;
+  *)
+    echo "error: unsupported project '${PROJECT}' (supported: mango, mangobar)" >&2
+    exit 1
+    ;;
+esac
 
 cd "$REPO_DIR"
 
@@ -48,17 +64,20 @@ for dist in "${DISTS[@]}"; do
 done
 
 for dist in "${DISTS[@]}"; do
-  echo "=== Building mangowm ${MANGO_VERSION}-${BUILD_VERSION}~${dist} ==="
-  image="mangowm-deb:${MANGO_VERSION}-${BUILD_VERSION}-${dist}"
+  echo "=== Building ${PROJECT} (${PACKAGE}) ${VERSION}-${BUILD_VERSION}~${dist} ==="
+  image="mangowm-deb:${PROJECT}-${VERSION}-${BUILD_VERSION}-${dist}"
   "${ENGINE[@]}" build \
     -f Dockerfile \
+    --build-arg "PROJECT=${PROJECT}" \
     --build-arg "DEBIAN_DIST=${dist}" \
-    --build-arg "MANGO_VERSION=${MANGO_VERSION}" \
+    --build-arg "VERSION=${VERSION}" \
     --build-arg "BUILD_VERSION=${BUILD_VERSION}" \
     -t "$image" .
   cid="$("${ENGINE[@]}" create "$image" /bin/true)"
   mkdir -p "dist/${dist}"
-  rm -f "dist/${dist}"/*.deb "dist/${dist}"/*.ddeb
+  rm -f "dist/${dist}/${PACKAGE}_"*.deb \
+        "dist/${dist}/${PACKAGE}-dbgsym_"*.deb \
+        "dist/${dist}/${PACKAGE}-dbgsym_"*.ddeb
   "${ENGINE[@]}" cp "${cid}:/out/." "dist/${dist}/"
   "${ENGINE[@]}" rm "$cid" >/dev/null
   cid=""

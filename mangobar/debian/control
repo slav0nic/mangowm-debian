@@ -1,0 +1,39 @@
+Source: mangobar
+Section: x11
+Maintainer: MangoWM Debian Maintainers <mangowm-debian@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 14),
+               dh-sequence-single-binary,
+               meson,
+               ninja-build,
+               pkgconf,
+               python3,
+               libcjson-dev,
+               libwayland-dev,
+               libwayland-bin,
+               wayland-protocols,
+               libfcft-dev,
+               libtllist-dev,
+               libpixman-1-dev,
+               libcairo2-dev,
+               libpango1.0-dev,
+               libpulse-dev,
+               libsystemd-dev,
+               libudev-dev,
+               libgdk-pixbuf-2.0-dev,
+               libxkbcommon-dev,
+               libxkbregistry-dev
+Standards-Version: 4.7.4.1
+Homepage: https://github.com/mangowm/mangobar
+Vcs-Git: https://github.com/slav0nic/mangowm-debian.git
+Vcs-Browser: https://github.com/slav0nic/mangowm-debian
+
+Package: mangobar
+Architecture: linux-any
+Depends: ${shlibs:Depends}
+Description: Lightweight Wayland status bar for MangoWM
+ mangobar is a status bar for the MangoWM Wayland compositor, built on
+ wlr-layer-shell. It provides workspace, window, system, media and tray
+ modules, configurable via JSONC and a CSS subset.
+ .
+ This is an unofficial package built from the upstream sources; it is not
+ part of Debian.
