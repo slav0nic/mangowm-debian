@@ -103,6 +103,9 @@ jobs:
   build:
     name: Build ${{ matrix.dist }} (${{ matrix.arch }})
     needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout packaging repository
