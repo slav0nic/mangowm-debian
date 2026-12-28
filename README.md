@@ -52,7 +52,8 @@ the same directory. mangobar reads `~/.config/mangobar/config.jsonc` and
 `~/.config/mangobar/style.css`; see the upstream wiki for its configuration.
 
 `xwayland` and `xdg-desktop-portal-{gtk,wlr}` are recommended for X11 apps and
-screen capture.
+screen capture. `fonts-nerd-symbols` is suggested for mangobar's icons and
+symbols.
 
 ## Building locally
 

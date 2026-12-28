@@ -5,7 +5,7 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 DIST="${DEBIAN_DIST:-$(. /etc/os-release && echo "${VERSION_CODENAME:-}")}"
-PROJECT="${1:-${PROJECT:-mango}}"
+PROJECT="${1:-mango}"
 
 case "$DIST" in
   forky|sid)
@@ -25,7 +25,7 @@ case "$PROJECT" in
     ;;
 esac
 
-CONTROL_FILE="${CONTROL_FILE:-/usr/local/lib/mangowm-build/${PROJECT}/debian/control}"
+CONTROL_FILE="/usr/local/lib/mangowm-build/${PROJECT}/debian/control"
 if [ ! -f "$CONTROL_FILE" ]; then
   echo "error: build-dependency control file not found: $CONTROL_FILE" >&2
   exit 1

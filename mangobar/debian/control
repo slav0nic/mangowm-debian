@@ -30,6 +30,7 @@ Vcs-Browser: https://github.com/slav0nic/mangowm-debian
 Package: mangobar
 Architecture: linux-any
 Depends: ${shlibs:Depends}
+Suggests: fonts-nerd-symbols
 Description: Lightweight Wayland status bar for MangoWM
  mangobar is a status bar for the MangoWM Wayland compositor, built on
  wlr-layer-shell. It provides workspace, window, system, media and tray

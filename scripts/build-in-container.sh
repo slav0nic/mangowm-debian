@@ -4,16 +4,11 @@
 # the binary .deb packages.
 set -euo pipefail
 
-PROJECT="${1:-${PROJECT:-mango}}"
+PROJECT="${1:-mango}"
 DIST="${DEBIAN_DIST:-$(. /etc/os-release && echo "${VERSION_CODENAME:-}")}"
-VERSION="${VERSION:-${MANGO_VERSION:-}}"
 VERSION="${VERSION:?VERSION is required}"
 BUILD_VERSION="${BUILD_VERSION:-1}"
-MAINTAINER_NAME="${MAINTAINER_NAME:-MangoWM Debian Maintainers}"
-MAINTAINER_EMAIL="${MAINTAINER_EMAIL:-mangowm-debian@users.noreply.github.com}"
-DEBIAN_DIR="${DEBIAN_DIR:-${MANGO_DEBIAN_DIR:-/usr/local/lib/mangowm-build/${PROJECT}/debian}}"
-OUT_DIR="${OUT_DIR:-/out}"
-BUILD_ROOT="${BUILD_ROOT:-/tmp/mango-deb-build}"
+DEBIAN_DIR="${DEBIAN_DIR:-/usr/local/lib/mangowm-build/${PROJECT}/debian}"
 
 case "$DIST" in
   forky|sid)
@@ -43,9 +38,9 @@ case "$PROJECT" in
     ;;
 esac
 
-rm -rf "$BUILD_ROOT"
-mkdir -p "$BUILD_ROOT" "$OUT_DIR"
-cd "$BUILD_ROOT"
+rm -rf /tmp/mango-deb-build
+mkdir -p /tmp/mango-deb-build /out
+cd /tmp/mango-deb-build
 
 echo ">>> fetching ${DISPLAY_NAME} ${VERSION}"
 curl -fsSL "https://github.com/${UPSTREAM_REPO}/archive/refs/tags/${VERSION}.tar.gz" \
@@ -67,7 +62,7 @@ ${SOURCE_PACKAGE} (${FULL_VERSION}) ${DIST}; urgency=medium
 
   * Unofficial Debian package of ${DISPLAY_NAME} ${VERSION}.
 
- -- ${MAINTAINER_NAME} <${MAINTAINER_EMAIL}>  $(date -R)
+ -- MangoWM Debian Maintainers <mangowm-debian@users.noreply.github.com>  $(date -R)
 EOF
 
 cd "$SRC_DIR"
@@ -80,6 +75,6 @@ if [ "${#artifacts[@]}" -eq 0 ]; then
   echo "error: no .deb files produced" >&2
   exit 1
 fi
-cp "${artifacts[@]}" "$OUT_DIR/"
+cp "${artifacts[@]}" /out/
 echo ">>> produced packages:"
-ls -l "$OUT_DIR"
+ls -l /out
