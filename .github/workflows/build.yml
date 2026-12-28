@@ -1,0 +1,29 @@
+name: CI build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-forky:
+    name: Build .deb for Debian forky (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+
+      - name: Build .deb
+        run: ./build.sh 0.19.22 1 forky
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mangowm-forky-amd64-ci
+          path: dist/forky/*.deb
+          if-no-files-found: error

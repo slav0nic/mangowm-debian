@@ -1,0 +1,81 @@
+name: Check for new MangoWM release
+
+on:
+  schedule:
+    # Hourly, offset to avoid the top-of-hour rush.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: check-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # required to dispatch release.yml
+
+jobs:
+  check:
+    name: Compare upstream tags with latest release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Detect and dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPSTREAM_REPO: mangowm/mango
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+
+          up_ver=$(gh api "repos/${UPSTREAM_REPO}/tags?per_page=100" --paginate -q '.[].name' \
+            | grep -E '^[0-9]+(\.[0-9]+)*$' \
+            | sort -uV \
+            | tail -n1 || true)
+          if [ -z "$up_ver" ]; then
+            echo "::error::Could not read any stable tag from ${UPSTREAM_REPO}"
+            exit 1
+          fi
+          echo "Upstream: ${up_ver}"
+
+          # Compare against the highest version across all published releases,
+          # not just releases/latest (which is ordered by creation date).
+          ours_ver=$(gh api "repos/${GH_REPO}/releases?per_page=100" --paginate \
+            -q '.[] | select(.draft|not) | select(.prerelease|not) | .tag_name' \
+            | sed 's/^v//; s/-[^-]*$//' \
+            | sort -uV \
+            | tail -n1)
+          echo "Published: ${ours_ver:-<none>}"
+
+          # Only move forward.
+          newest=$(printf '%s\n%s\n' "$up_ver" "$ours_ver" | sort -V | tail -n1)
+          if [ "$newest" = "$ours_ver" ]; then
+            echo "Up to date (${ours_ver} >= ${up_ver})."
+            exit 0
+          fi
+
+          # Don't queue duplicate release runs.
+          active=$(gh run list --workflow=release.yml --limit 20 --json status \
+            -q '[.[] | select(.status != "completed")] | length')
+          if [ "$active" -gt 0 ]; then
+            echo "Release workflow already active (${active}); skipping."
+            exit 0
+          fi
+
+          # On scheduled checks, back off for 6 hours after a release attempt
+          # (avoids retrying a failing build every hour).
+          last=$(gh run list --workflow=release.yml --limit 1 --json createdAt -q '.[0].createdAt // empty')
+          if [ "$EVENT_NAME" = "schedule" ] && [ -n "$last" ]; then
+            age=$(( $(date +%s) - $(date -d "$last" +%s) ))
+            if [ "$age" -lt 21600 ]; then
+              echo "Last release run at ${last} is recent; not retrying yet."
+              exit 0
+            fi
+          fi
+
+          echo "Dispatching release build for ${up_ver}."
+          gh workflow run release.yml \
+            -f mango_version="${up_ver}" \
+            -f build_version=1 \
+            -f architectures=amd64

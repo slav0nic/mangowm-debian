@@ -1,0 +1,21 @@
+Description: Fix desktop entry for Debian
+ Remove the deprecated Encoding key and use the absolute path to the mango
+ binary in Exec, as expected for desktop entries installed in /usr/share.
+ DesktopNames is kept because it is the de-facto standard key used by
+ Wayland session files (sway and others use it too).
+Author: MangoWM Debian Maintainers <mangowm-debian@users.noreply.github.com>
+Forwarded: not-needed
+Last-Update: 2026-12-27
+---
+--- a/assets/mango.desktop
++++ b/assets/mango.desktop
+@@ -1,8 +1,7 @@
+ [Desktop Entry]
+-Encoding=UTF-8
+ Name=Mango
+ DesktopNames=mango;wlroots
+ Comment=mango WM
+-Exec=mango
++Exec=/usr/bin/mango
+ Icon=mango
+ Type=Application

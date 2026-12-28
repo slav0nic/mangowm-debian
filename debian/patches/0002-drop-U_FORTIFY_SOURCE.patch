@@ -1,0 +1,34 @@
+Description: Do not undefine _FORTIFY_SOURCE in upstream c_args
+ Upstream passes -U_FORTIFY_SOURCE in its Meson c_args, which disables the
+ _FORTIFY_SOURCE=2 hardening flag added by dpkg-buildflags.  The code builds
+ cleanly with fortify enabled, so drop the upstream override.
+Author: MangoWM Debian Maintainers <mangowm-debian@users.noreply.github.com>
+Forwarded: not-needed
+Last-Update: 2026-12-27
+---
+--- a/meson.build
++++ b/meson.build
+@@ -70,7 +70,6 @@
+ c_args = [
+   '-g',
+   '-O2',
+-  '-U_FORTIFY_SOURCE',
+   '-Wno-unused-function',
+   '-Wno-unused-parameter',
+   '-Wno-unused-result',
+@@ -175,7 +174,6 @@
+   c_args: [
+     '-g',
+     '-O2',
+-    '-U_FORTIFY_SOURCE',
+     '-Wno-unused-function',
+     '-Wno-unused-parameter',
+     '-DWLR_USE_UNSTABLE',
+@@ -228,7 +226,6 @@
+   c_args: [
+     '-g',
+     '-O2',
+-    '-U_FORTIFY_SOURCE',
+     '-Wno-unused-function',
+     '-Wno-unused-parameter',
+     '-DWLR_USE_UNSTABLE',

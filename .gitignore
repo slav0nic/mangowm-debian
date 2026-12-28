@@ -1,0 +1,21 @@
+# Build outputs
+dist/
+build/
+obj-*/
+*.deb
+*.ddeb
+*.buildinfo
+*.changes
+*.dsc
+*.debian.tar.*
+*.orig.tar.*
+mango_*.orig.tar.*
+
+# Debhelper / dpkg-buildpackage artifacts
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/mangowm/
+debian/tmp/
+debian/*.log
+debian/*.substvars
