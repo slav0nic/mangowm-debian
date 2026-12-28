@@ -1,8 +1,8 @@
 Source: mango
 Section: x11
-Priority: optional
 Maintainer: MangoWM Debian Maintainers <mangowm-debian@users.noreply.github.com>
-Build-Depends: debhelper-compat (= 13),
+Build-Depends: debhelper-compat (= 14),
+               dh-sequence-single-binary,
                meson,
                ninja-build,
                pkgconf,
@@ -27,12 +27,14 @@ Build-Depends: debhelper-compat (= 13),
                libegl-dev
 Standards-Version: 4.7.4.1
 Homepage: https://github.com/mangowm/mango
-Rules-Requires-Root: no
+Vcs-Git: https://github.com/slav0nic/mangowm-debian.git
+Vcs-Browser: https://github.com/slav0nic/mangowm-debian
 
 Package: mangowm
 Architecture: linux-any
-Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: xwayland, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
+Depends: ${shlibs:Depends}
+Recommends: polkitd, xwayland, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr
+Suggests: foot, rofi, gnome-keyring
 Description: Fast, feature-rich Wayland compositor based on wlroots and scenefx
  MangoWM is a Wayland compositor built on dwl, wlroots and scenefx.
  It features tags, multiple window layouts (scroller, master-stack, dwindle,

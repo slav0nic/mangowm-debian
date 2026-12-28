@@ -1,4 +1,4 @@
-mango (0.19.22-1) UNRELEASED; urgency=medium
+mango (0.0.0-0) UNRELEASED; urgency=medium
 
   * Placeholder changelog, overwritten by scripts/build-in-container.sh.
 

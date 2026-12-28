@@ -15,17 +15,19 @@ Not affiliated with MangoWM or Debian; use at your own risk.
 | testing | forky | amd64, arm64 |
 | unstable | sid | amd64, arm64 |
 
-Upstream version: **MangoWM 0.19.22**. Source package: `mango`; binary package:
-`mangowm` (`/usr/bin/mango`, `/usr/bin/mmsg`, `/usr/bin/mangonag`).
+Current upstream version is shown by the Upstream badge above. Source package:
+`mango`; binary package: `mangowm` (`/usr/bin/mango`, `/usr/bin/mmsg`,
+`/usr/bin/mangonag`).
 
 Debian 13 (trixie) is not supported (no wlroots 0.20 / scenefx 0.5).
 
 ## Installation
 
-Download the `.deb` for your release from [Releases](../../releases):
+Download the `.deb` for your release from [Releases](../../releases) and
+replace `forky`/`amd64` with your release and architecture:
 
 ```bash
-sudo apt install ./mangowm_0.19.22-1~forky_amd64.deb
+sudo apt install ./mangowm_*.forky_amd64.deb
 ```
 
 Then choose **Mango** in your display manager's session menu, or run `mango`
@@ -51,7 +53,8 @@ Packages are written to `dist/<release>/` (including `mangowm-dbgsym`).
 
 ## GitHub Actions
 
-- `build.yml` — forky amd64 CI build on PRs/pushes to `main`.
+- `build.yml` — forky amd64 CI build against the latest upstream tag on
+  PRs/pushes to `main`.
 - `release.yml` — builds and publishes a GitHub Release with `.deb` files and
   `SHA256SUMS` on tag `v<version>` / `v<version>-<build>` or manually.
   Automatic releases build `amd64` and `arm64` for `forky` and `sid`;

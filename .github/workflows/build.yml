@@ -16,13 +16,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout packaging repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Resolve latest upstream version
+        id: upstream
+        run: |
+          set -euo pipefail
+          version=$(git ls-remote --tags --refs https://github.com/mangowm/mango \
+            | sed 's#.*refs/tags/##' \
+            | grep -E '^[0-9]+(\.[0-9]+)*$' \
+            | sort -uV \
+            | tail -n1 || true)
+          if [ -z "$version" ]; then
+            echo "::error::no stable upstream tag found"
+            exit 1
+          fi
+          echo "mango_version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build .deb
-        run: ./build.sh 0.19.22 1 forky
+        run: ./build.sh "${{ steps.upstream.outputs.mango_version }}" 1 forky
+
+      - name: Lintian check
+        run: |
+          docker run --rm -v "$PWD/dist/forky:/packages:ro" debian:forky bash -c '
+            apt-get update
+            apt-get install -y --no-install-recommends lintian
+            lintian --pedantic --display-info /packages/*.deb
+          '
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mangowm-forky-amd64-ci
           path: dist/forky/*.deb

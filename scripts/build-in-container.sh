@@ -4,7 +4,7 @@
 set -euo pipefail
 
 DIST="${DEBIAN_DIST:-$(. /etc/os-release && echo "${VERSION_CODENAME:-}")}"
-MANGO_VERSION="${MANGO_VERSION:-0.19.22}"
+MANGO_VERSION="${MANGO_VERSION:?MANGO_VERSION is required}"
 BUILD_VERSION="${BUILD_VERSION:-1}"
 MAINTAINER_NAME="${MAINTAINER_NAME:-MangoWM Debian Maintainers}"
 MAINTAINER_EMAIL="${MAINTAINER_EMAIL:-mangowm-debian@users.noreply.github.com}"

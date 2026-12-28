@@ -1,4 +1,5 @@
-version=4
-opts="filenamemangle=s%(?:.*?/)?v?(\d[\d.]*)\.tar\.gz%mango-$1.tar.gz%" \
-  https://github.com/mangowm/mango/tags \
-  (?:.*?/)?v?(\d[\d.]*)\.tar\.gz
+Version: 5
+
+Template: GitHub
+Owner: mangowm
+Project: mango

@@ -16,41 +16,25 @@ case "$DIST" in
     ;;
 esac
 
+CONTROL_FILE="${CONTROL_FILE:-/usr/local/lib/mangowm-build/debian/control}"
+if [ ! -f "$CONTROL_FILE" ]; then
+  echo "error: build-dependency control file not found: $CONTROL_FILE" >&2
+  exit 1
+fi
+
+# tools needed by the build script itself, not listed in Build-Depends
+TOOLS=(build-essential ca-certificates curl devscripts equivs xz-utils)
+
 apt-get update
+apt-get install -y --no-install-recommends "${TOOLS[@]}"
 
-PACKAGES=(
-  build-essential
-  ca-certificates
-  curl
-  debhelper
-  devscripts
-  dpkg-dev
-  fakeroot
-  meson
-  ninja-build
-  pkgconf
-  xz-utils
-  libwlroots-0.20-dev
-  libscenefx-0.5-dev
-  libwayland-dev
-  libwayland-bin
-  wayland-protocols
-  libxkbcommon-dev
-  libinput-dev
-  libdrm-dev
-  libpcre2-dev
-  libcjson-dev
-  libpango1.0-dev
-  libglib2.0-dev
-  libcairo2-dev
-  libpixman-1-dev
-  libxcb1-dev
-  libxcb-icccm4-dev
-  libxcb-randr0-dev
-  libgles-dev
-  libegl-dev
-)
-
-apt-get install -y --no-install-recommends "${PACKAGES[@]}"
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+cd "$workdir"
+mk-build-deps \
+  --install \
+  --remove \
+  --tool "apt-get -y --no-install-recommends" \
+  "$CONTROL_FILE"
 
 rm -rf /var/lib/apt/lists/*
