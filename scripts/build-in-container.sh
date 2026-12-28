@@ -70,7 +70,7 @@ echo ">>> building ${BINARY_PACKAGE} ${FULL_VERSION}"
 dpkg-buildpackage -us -uc -b
 
 shopt -s nullglob
-artifacts=(../${BINARY_PACKAGE}_*.deb ../${BINARY_PACKAGE}-dbgsym_*.deb ../${BINARY_PACKAGE}-dbgsym_*.ddeb)
+artifacts=(../${BINARY_PACKAGE}_*.deb ../${BINARY_PACKAGE}-dbgsym_*.deb)
 if [ "${#artifacts[@]}" -eq 0 ]; then
   echo "error: no .deb files produced" >&2
   exit 1

@@ -7,7 +7,6 @@ dist/
 build/
 obj-*/
 *.deb
-*.ddeb
 *.buildinfo
 *.changes
 *.dsc

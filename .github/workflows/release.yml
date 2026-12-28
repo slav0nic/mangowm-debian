@@ -94,7 +94,6 @@ jobs:
             archs="amd64,arm64"
           fi
 
-          version="${version#v}"
           case "$project" in
             mango)
               upstream_repo="mangowm/mango"
@@ -118,7 +117,7 @@ jobs:
               ;;
           esac
 
-          [[ "$version" =~ ^[0-9][0-9A-Za-z.+~-]*$ ]] || { echo "::error::bad upstream version: $version"; exit 1; }
+          [[ "$version" =~ ^[0-9][0-9A-Za-z.+]*$ ]] || { echo "::error::bad upstream version: $version"; exit 1; }
           [[ "$build" =~ ^[0-9]+$ ]] || { echo "::error::bad build version: $build"; exit 1; }
 
           if ! git ls-remote --exit-code --tags "https://github.com/${upstream_repo}" "refs/tags/${version}" >/dev/null 2>&1; then

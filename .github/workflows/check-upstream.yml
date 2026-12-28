@@ -69,27 +69,44 @@ jobs:
             exit 0
           fi
 
-          # Don't queue duplicate release runs.
-          active=$(gh run list --workflow=release.yml --limit 20 --json status \
-            -q '[.[] | select(.status != "completed")] | length')
-          if [ "$active" -gt 0 ]; then
-            echo "Release workflow already active (${active}); skipping."
-            exit 0
-          fi
-
-          # On scheduled checks, back off after a release attempt so a failing
-          # build is not retried on every check.
-          last=$(gh run list --workflow=release.yml --limit 1 --json createdAt -q '.[0].createdAt // empty')
-          if [ "$EVENT_NAME" = "schedule" ] && [ -n "$last" ]; then
-            age=$(( $(date +%s) - $(date -d "$last" +%s) ))
-            if [ "$age" -lt 21600 ]; then
-              echo "Last release run at ${last} is recent; not retrying yet."
-              exit 0
-            fi
-          fi
+          runs=$(gh run list --workflow=release.yml --limit 20 --json status,displayTitle,createdAt)
 
           for item in "${pending[@]}"; do
             IFS=: read -r project up_ver <<< "$item"
+
+            read -r active last < <(python3 -c '
+          import json, sys
+
+          project = sys.argv[1]
+          runs = json.load(sys.stdin)
+
+          def matches(title):
+              if project == "mangobar":
+                  return title == "Release mangobar" or title.startswith("Release mangobar-")
+              return title == "Release mango" or title.startswith("Release v")
+
+          print(
+              sum(1 for r in runs if r["status"] != "completed" and matches(r["displayTitle"])),
+              next((r["createdAt"] for r in runs if matches(r["displayTitle"])), "-"),
+          )
+          ' "$project" <<<"$runs")
+
+            # Don't queue duplicate release runs for the same project.
+            if [ "$active" -gt 0 ]; then
+              echo "Release workflow for ${project} already active (${active}); skipping."
+              continue
+            fi
+
+            # On scheduled checks, back off after a release attempt so a failing
+            # build is not retried on every check.
+            if [ "$EVENT_NAME" = "schedule" ] && [ "$last" != "-" ]; then
+              age=$(( $(date +%s) - $(date -d "$last" +%s) ))
+              if [ "$age" -lt 21600 ]; then
+                echo "Last ${project} release run at ${last} is recent; not retrying yet."
+                continue
+              fi
+            fi
+
             echo "Dispatching release build for ${project} ${up_ver}."
             gh workflow run release.yml \
               -f project="${project}" \

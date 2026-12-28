@@ -76,12 +76,11 @@ for dist in "${DISTS[@]}"; do
   cid="$("${ENGINE[@]}" create "$image" /bin/true)"
   mkdir -p "dist/${dist}"
   rm -f "dist/${dist}/${PACKAGE}_"*.deb \
-        "dist/${dist}/${PACKAGE}-dbgsym_"*.deb \
-        "dist/${dist}/${PACKAGE}-dbgsym_"*.ddeb
+        "dist/${dist}/${PACKAGE}-dbgsym_"*.deb
   "${ENGINE[@]}" cp "${cid}:/out/." "dist/${dist}/"
   "${ENGINE[@]}" rm "$cid" >/dev/null
   cid=""
 done
 
 echo "=== Done. Packages:"
-find dist -maxdepth 2 -type f \( -name '*.deb' -o -name '*.ddeb' \) | sort
+find dist -maxdepth 2 -type f -name '*.deb' | sort
