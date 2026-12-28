@@ -78,4 +78,4 @@ jobs:
           gh workflow run release.yml \
             -f mango_version="${up_ver}" \
             -f build_version=1 \
-            -f architectures=amd64
+            -f architectures=amd64,arm64

@@ -18,8 +18,9 @@ on:
         type: choice
         options:
           - amd64
+          - arm64
           - amd64,arm64
-        default: amd64
+        default: amd64,arm64
   push:
     tags:
       - "v*"

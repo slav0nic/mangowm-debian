@@ -54,8 +54,8 @@ Packages are written to `dist/<release>/` (including `mangowm-dbgsym`).
 - `build.yml` — forky amd64 CI build on PRs/pushes to `main`.
 - `release.yml` — builds and publishes a GitHub Release with `.deb` files and
   `SHA256SUMS` on tag `v<version>` / `v<version>-<build>` or manually.
-  Automatic releases build amd64 for `forky` and `sid`; run manually for
-  `arm64` (needs a public repo or ARM64 runners).
+  Automatic releases build `amd64` and `arm64` for `forky` and `sid`;
+  `arm64` uses native `ubuntu-24.04-arm` runners (requires a public repo).
 - `check-upstream.yml` — hourly check for a newer upstream tag and dispatches
   `release.yml` if needed.
 
