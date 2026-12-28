@@ -70,8 +70,10 @@ def render_body(args, groups) -> str:
     archs = sorted({arch for _, arch in groups}, key=lambda a: (ARCH_ORDER.get(a, 99), a))
 
     lines = [
-        f"Unofficial Debian packages for {display_name} {expected_version} "
-        f"(Debian {', '.join(dists)}; {', '.join(archs)}).",
+        (
+            f"Unofficial Debian packages for {display_name} {expected_version} "
+            f"(Debian {', '.join(dists)}; {', '.join(archs)})."
+        ),
         "",
         "## Packages",
         "",
@@ -104,9 +106,11 @@ def render_body(args, groups) -> str:
     lines += [
         "## Installation",
         "",
-        "Download all release assets (including `SHA256SUMS`) into one directory, "
-        "then verify the checksums and install the package for your Debian release "
-        "and architecture:",
+        (
+            "Download all release assets (including `SHA256SUMS`) into one directory, "
+            "then verify the checksums and install the package for your Debian release "
+            "and architecture:"
+        ),
         "",
         "```bash",
         "sha256sum -c SHA256SUMS",
