@@ -1,9 +1,8 @@
 # MangoWM and mangobar Debian packages (unofficial)
 
 [![CI build](https://github.com/slav0nic/mangowm-debian/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/slav0nic/mangowm-debian/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/slav0nic/mangowm-debian?display_name=tag)](https://github.com/slav0nic/mangowm-debian/releases)
-[![Upstream MangoWM](https://img.shields.io/github/v/tag/mangowm/mango?sort=semver&label=upstream%20mango)](https://github.com/mangowm/mango/tags)
-[![Upstream mangobar](https://img.shields.io/github/v/tag/mangowm/mangobar?sort=semver&label=upstream%20mangobar)](https://github.com/mangowm/mangobar/tags)
+[![MangoWM release](https://img.shields.io/github/v/release/slav0nic/mangowm-debian?display_name=tag&filter=v*&label=mangowm&color=007ec6)](https://github.com/slav0nic/mangowm-debian/releases)
+[![mangobar release](https://img.shields.io/github/v/release/slav0nic/mangowm-debian?display_name=tag&filter=mangobar-v*&label=mangobar&color=007ec6)](https://github.com/slav0nic/mangowm-debian/releases)
 
 Unofficial Debian packages for [MangoWM](https://github.com/mangowm/mango)
 and its status bar [mangobar](https://github.com/mangowm/mangobar) for Debian
