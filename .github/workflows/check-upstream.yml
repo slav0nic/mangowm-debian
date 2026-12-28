@@ -2,8 +2,8 @@ name: Check for new MangoWM release
 
 on:
   schedule:
-    # Hourly, offset to avoid the top-of-hour rush.
-    - cron: "17 * * * *"
+    # Every 6 hours, offset to avoid the top of the hour.
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -63,8 +63,8 @@ jobs:
             exit 0
           fi
 
-          # On scheduled checks, back off for 6 hours after a release attempt
-          # (avoids retrying a failing build every hour).
+          # On scheduled checks, back off after a release attempt so a failing
+          # build is not retried on every check.
           last=$(gh run list --workflow=release.yml --limit 1 --json createdAt -q '.[0].createdAt // empty')
           if [ "$EVENT_NAME" = "schedule" ] && [ -n "$last" ]; then
             age=$(( $(date +%s) - $(date -d "$last" +%s) ))

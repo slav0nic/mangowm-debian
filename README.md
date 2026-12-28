@@ -59,8 +59,8 @@ Packages are written to `dist/<release>/` (including `mangowm-dbgsym`).
   `SHA256SUMS` on tag `v<version>` / `v<version>-<build>` or manually.
   Automatic releases build `amd64` and `arm64` for `forky` and `sid`;
   `arm64` uses native `ubuntu-24.04-arm` runners (requires a public repo).
-- `check-upstream.yml` — hourly check for a newer upstream tag and dispatches
-  `release.yml` if needed.
+- `check-upstream.yml` — checks for a newer upstream tag every 6 hours and
+  dispatches `release.yml` if needed.
 
 ## License
 

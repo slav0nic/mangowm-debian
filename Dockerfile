@@ -6,8 +6,7 @@ ARG DEBIAN_DIST
 ENV DEBIAN_FRONTEND=noninteractive \
     DEBIAN_DIST=${DEBIAN_DIST}
 
-# Copy debian/control first so build dependencies have one source of truth,
-# while changes to other debian/ files do not invalidate this layer.
+# Install build deps before copying the rest of debian/.
 COPY debian/control /usr/local/lib/mangowm-build/debian/control
 COPY scripts/install-build-deps.sh /usr/local/lib/mangowm-build/scripts/install-build-deps.sh
 RUN bash /usr/local/lib/mangowm-build/scripts/install-build-deps.sh
