@@ -53,8 +53,8 @@ for Podman.
 
 - `build.yml` — forky amd64 CI build for both projects.
 - `release.yml` — publishes releases on `v<ver>-<build>` (mango) or
-  `mangobar-v<ver>-<build>` (mangobar) tags, or manually with `project` and
-  `version`.
+  `mangobar-v<ver>-<build>` (mangobar) tags, or manually with `project`,
+  `version`, `build_version` and `architectures`.
 - `check-upstream.yml` — checks both upstreams every 6 hours and dispatches
   `release.yml` for newer stable tags.
 

@@ -50,7 +50,7 @@ jobs:
 
       - name: Lintian check
         run: |
-          docker run --rm -v "$PWD/dist/forky:/packages:ro" debian:forky bash -c '
+          docker run --rm -v "$PWD/dist/forky:/packages:ro" debian:forky bash -ec '
             apt-get update
             apt-get install -y --no-install-recommends lintian
             lintian --pedantic --display-info /packages/*.deb

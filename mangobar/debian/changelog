@@ -1,5 +1,0 @@
-mangobar (0.0.0-0) UNRELEASED; urgency=medium
-
-  * Placeholder changelog, overwritten by scripts/build-in-container.sh.
-
- -- MangoWM Debian Maintainers <mangowm-debian@users.noreply.github.com>  Mon, 28 Dec 2026 00:00:00 +0000

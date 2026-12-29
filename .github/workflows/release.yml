@@ -48,13 +48,11 @@ jobs:
     outputs:
       project: ${{ steps.vars.outputs.project }}
       package: ${{ steps.vars.outputs.package }}
-      display_name: ${{ steps.vars.outputs.display_name }}
       version: ${{ steps.vars.outputs.version }}
       build_version: ${{ steps.vars.outputs.build_version }}
       release_tag: ${{ steps.vars.outputs.release_tag }}
       release_name: ${{ steps.vars.outputs.release_name }}
       architectures: ${{ steps.vars.outputs.architectures }}
-      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - name: Resolve versions and check upstream tag
         id: vars
@@ -127,64 +125,39 @@ jobs:
 
           echo "project=$project" >> "$GITHUB_OUTPUT"
           echo "package=$package" >> "$GITHUB_OUTPUT"
-          echo "display_name=$display_name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "build_version=$build" >> "$GITHUB_OUTPUT"
           echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
           echo "release_name=${display_name} ${version}-${build}" >> "$GITHUB_OUTPUT"
           echo "architectures=$archs" >> "$GITHUB_OUTPUT"
 
-      - name: Build matrix
-        id: matrix
-        env:
-          PROJECT: ${{ steps.vars.outputs.project }}
-          PACKAGE: ${{ steps.vars.outputs.package }}
-          ARCHS: ${{ steps.vars.outputs.architectures }}
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-          project = os.environ["PROJECT"]
-          package = os.environ["PACKAGE"]
-          archs = [a.strip() for a in os.environ["ARCHS"].split(",") if a.strip()]
-          runners = {"amd64": "ubuntu-latest", "arm64": "ubuntu-24.04-arm"}
-          include = []
-          for dist in ("forky", "sid"):
-              for arch in archs:
-                  if arch not in runners:
-                      raise SystemExit(f"unsupported architecture: {arch}")
-                  include.append({
-                      "project": project,
-                      "package": package,
-                      "dist": dist,
-                      "arch": arch,
-                      "runner": runners[arch],
-                  })
-          print("matrix=" + json.dumps({"include": include}))
-          PY
-
   build:
-    name: Build ${{ matrix.package }} ${{ matrix.dist }} (${{ matrix.arch }})
+    name: Build ${{ matrix.dist }} (${{ matrix.arch }})
     needs: prepare
     strategy:
       fail-fast: false
-      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
-    runs-on: ${{ matrix.runner }}
+      matrix:
+        dist: [forky, sid]
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     steps:
       - name: Checkout packaging repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build .deb in Debian ${{ matrix.dist }} container
+        if: contains(needs.prepare.outputs.architectures, matrix.arch)
         run: |
           ./build.sh \
-            "${{ matrix.project }}" \
+            "${{ needs.prepare.outputs.project }}" \
             "${{ needs.prepare.outputs.version }}" \
             "${{ needs.prepare.outputs.build_version }}" \
             "${{ matrix.dist }}"
 
       - name: Upload artifacts
+        if: contains(needs.prepare.outputs.architectures, matrix.arch)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.package }}-${{ matrix.dist }}-${{ matrix.arch }}
+          name: ${{ needs.prepare.outputs.package }}-${{ matrix.dist }}-${{ matrix.arch }}
           path: dist/${{ matrix.dist }}/*.deb
           if-no-files-found: error
 

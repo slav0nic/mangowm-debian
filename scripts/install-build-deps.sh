@@ -4,27 +4,7 @@
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
-DIST="${DEBIAN_DIST:-$(. /etc/os-release && echo "${VERSION_CODENAME:-}")}"
 PROJECT="${1:-mango}"
-
-case "$DIST" in
-  forky|sid)
-    ;;
-  *)
-    echo "error: unsupported Debian release '${DIST}' (supported: forky, sid)" >&2
-    exit 1
-    ;;
-esac
-
-case "$PROJECT" in
-  mango|mangobar)
-    ;;
-  *)
-    echo "error: unsupported project '${PROJECT}' (supported: mango, mangobar)" >&2
-    exit 1
-    ;;
-esac
-
 CONTROL_FILE="/usr/local/lib/mangowm-build/${PROJECT}/debian/control"
 if [ ! -f "$CONTROL_FILE" ]; then
   echo "error: build-dependency control file not found: $CONTROL_FILE" >&2

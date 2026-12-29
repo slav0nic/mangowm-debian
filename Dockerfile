@@ -5,8 +5,7 @@ FROM debian:${DEBIAN_DIST}
 ARG DEBIAN_DIST
 ARG PROJECT=mango
 ENV DEBIAN_FRONTEND=noninteractive \
-    DEBIAN_DIST=${DEBIAN_DIST} \
-    PROJECT=${PROJECT}
+    DEBIAN_DIST=${DEBIAN_DIST}
 
 # Copy debian/control first so build dependencies have one source of truth,
 # while changes to other debian/ files do not invalidate this layer.

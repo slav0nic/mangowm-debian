@@ -10,15 +10,6 @@ VERSION="${VERSION:?VERSION is required}"
 BUILD_VERSION="${BUILD_VERSION:-1}"
 DEBIAN_DIR="${DEBIAN_DIR:-/usr/local/lib/mangowm-build/${PROJECT}/debian}"
 
-case "$DIST" in
-  forky|sid)
-    ;;
-  *)
-    echo "error: unsupported Debian release '${DIST}' (supported: forky, sid)" >&2
-    exit 1
-    ;;
-esac
-
 case "$PROJECT" in
   mango)
     UPSTREAM_REPO="mangowm/mango"

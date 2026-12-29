@@ -111,6 +111,5 @@ jobs:
             gh workflow run release.yml \
               -f project="${project}" \
               -f version="${up_ver}" \
-              -f build_version=1 \
-              -f architectures=amd64,arm64
+              -f build_version=1
           done

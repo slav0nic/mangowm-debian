@@ -44,14 +44,6 @@ if ! command -v "${ENGINE[0]}" >/dev/null 2>&1; then
   exit 1
 fi
 
-cid=""
-cleanup() {
-  if [ -n "$cid" ]; then
-    "${ENGINE[@]}" rm -f "$cid" >/dev/null 2>&1 || true
-  fi
-}
-trap cleanup EXIT
-
 for dist in "${DISTS[@]}"; do
   case "$dist" in
     forky|sid)
@@ -73,13 +65,12 @@ for dist in "${DISTS[@]}"; do
     --build-arg "VERSION=${VERSION}" \
     --build-arg "BUILD_VERSION=${BUILD_VERSION}" \
     -t "$image" .
-  cid="$("${ENGINE[@]}" create "$image" /bin/true)"
   mkdir -p "dist/${dist}"
   rm -f "dist/${dist}/${PACKAGE}_"*.deb \
         "dist/${dist}/${PACKAGE}-dbgsym_"*.deb
-  "${ENGINE[@]}" cp "${cid}:/out/." "dist/${dist}/"
-  "${ENGINE[@]}" rm "$cid" >/dev/null
-  cid=""
+  "${ENGINE[@]}" run --rm \
+    -v "$REPO_DIR/dist/${dist}:/out-host" \
+    "$image" cp -a /out/. /out-host/
 done
 
 echo "=== Done. Packages:"
